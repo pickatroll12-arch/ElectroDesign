@@ -33,15 +33,17 @@ declare global {
   }
 }
 
+/** La app corre como página publicada, dentro del visor que la aloja. */
+const enVisor = typeof window !== 'undefined' && typeof window.claude?.use === 'function';
+
 // Como página publicada el navegador bloquea las descargas directas y el visor
 // entrega su propio guardado. Se pide al cargar para tenerlo listo al primer uso.
-const visor: Promise<GuardadoVisor | null> =
-  typeof window !== 'undefined' && typeof window.claude?.use === 'function'
-    ? window.claude
-        .use('downloads')
-        .then((v) => (v as GuardadoVisor | null) ?? null)
-        .catch(() => null)
-    : Promise.resolve(null);
+const visor: Promise<GuardadoVisor | null> = enVisor
+  ? window
+      .claude!.use!('downloads')
+      .then((v) => (v as GuardadoVisor | null) ?? null)
+      .catch(() => null)
+  : Promise.resolve(null);
 
 function descargar(nombre: string, datos: Uint8Array | string, mime: string) {
   const blob = new Blob([datos as BlobPart], { type: mime });
@@ -59,6 +61,9 @@ function descargar(nombre: string, datos: Uint8Array | string, mime: string) {
 async function entregar(nombre: string, datos: Uint8Array | string, mime: string): Promise<boolean> {
   const v = await visor;
   if (!v) {
+    // Dentro del visor las descargas directas están bloqueadas y no avisan: sin su
+    // guardado no hay cómo entregar el archivo, y darlo por guardado sería falso.
+    if (enVisor) throw new Error('Esta vista de la página no permite guardar archivos. Ábrela en su propia pestaña o usa la versión HTML de un solo archivo.');
     descargar(nombre, datos, mime);
     return true;
   }
