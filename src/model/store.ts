@@ -139,7 +139,8 @@ export function irA(pantalla: Pantalla) {
   set({ pantalla, tool: 'seleccionar', selection: [] });
 }
 
-export function cargarProyecto(project: Project, fileName: string, filePath: string | null) {
+/** Abre un proyecto. `sinGuardar` lo marca con cambios pendientes: es el caso de un respaldo recuperado. */
+export function cargarProyecto(project: Project, fileName: string, filePath: string | null, sinGuardar = false) {
   transaccion = null;
   set({
     pantalla: 'editor',
@@ -147,7 +148,7 @@ export function cargarProyecto(project: Project, fileName: string, filePath: str
     sheetId: project.sheets[0].id,
     selection: [],
     tool: 'seleccionar',
-    dirty: false,
+    dirty: sinGuardar,
     fileName,
     filePath,
     undo: [],
@@ -204,7 +205,8 @@ export function select(ids: string[]) {
 // ---------- hojas ----------
 
 export function setSheet(id: string) {
-  set({ sheetId: id, selection: [] });
+  // Cada modo tiene sus propias herramientas: al cambiar de hoja se vuelve a seleccionar.
+  set({ sheetId: id, selection: [], tool: 'seleccionar' });
 }
 
 export function addSheet(modo: Modo) {
@@ -213,7 +215,7 @@ export function addSheet(modo: Modo) {
   edit((p) => {
     p.sheets.push(hoja);
   });
-  set({ sheetId: hoja.id, selection: [] });
+  set({ sheetId: hoja.id, selection: [], tool: 'seleccionar' });
 }
 
 export function removeSheet(id: string) {
@@ -223,7 +225,7 @@ export function removeSheet(id: string) {
     p.sheets = p.sheets.filter((h) => h.id !== id);
   });
   const resto = state.project.sheets;
-  set({ sheetId: resto[Math.max(0, idx - 1)].id, selection: [] });
+  set({ sheetId: resto[Math.max(0, idx - 1)].id, selection: [], tool: 'seleccionar' });
 }
 
 // ---------- símbolos y conductores ----------

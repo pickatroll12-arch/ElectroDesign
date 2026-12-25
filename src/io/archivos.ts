@@ -1,7 +1,7 @@
 // Abrir y guardar archivos. En la app de escritorio usa los diálogos del sistema;
 // en la WebApp y en Android usa descarga y selector de archivos del navegador.
 
-import { parseProject, serializeProject } from '../model/project';
+import { ArchivoInvalido, parseProject, serializeProject } from '../model/project';
 import { avisar, cargarProyecto, getState, marcarGuardado, preguntar } from '../model/store';
 
 interface Puente {
@@ -29,7 +29,7 @@ interface GuardadoVisor {
 
 declare global {
   interface Window {
-    claude?: { use?: (nombre: string) => Promise<unknown> };
+    claude?: { use?: (nombre: string) => Promise<unknown>; hot?: import('./respaldo').Recarga };
   }
 }
 
@@ -68,7 +68,9 @@ async function entregar(nombre: string, datos: Uint8Array | string, mime: string
     await v.save({ filename, data: datos });
     return true;
   } catch (e) {
-    if ((e as { code?: string } | null)?.code === 'declined') return false;
+    const codigo = (e as { code?: string } | null)?.code;
+    if (codigo === 'declined') return false;
+    if (codigo === 'rate_limited') throw new Error('Ya hay un guardado esperando respuesta o se pidieron varios seguidos. Espera un momento y vuelve a intentarlo.');
     throw new Error('El navegador no permitió guardar el archivo desde esta página.');
   }
 }
@@ -101,11 +103,18 @@ export async function guardarProyecto(comoNuevo = false): Promise<boolean> {
   }
 }
 
+/** Teléfonos y tabletas: Android, iPhone y iPad (que se presenta como Mac con pantalla táctil). */
+const esMovil = () =>
+  /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
 function elegirArchivo(): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.edz,.zip';
+    // En el teléfono el selector filtra por tipo de archivo y no conoce la extensión
+    // .edz: podría dejar los proyectos sin poder elegirse. Ahí se muestran todos los
+    // archivos; al abrir se comprueba igual que sea un proyecto.
+    if (!esMovil()) input.accept = '.edz,.zip';
     input.onchange = () => resolve(input.files?.[0] ?? null);
     input.oncancel = () => resolve(null);
     input.click();
@@ -125,7 +134,8 @@ export async function abrirProyecto(): Promise<boolean> {
     cargarProyecto(parseProject(new Uint8Array(await f.arrayBuffer())), f.name, null);
     return true;
   } catch (e) {
-    avisar(mensaje(e));
+    // Los archivos que no son un proyecto ya traen su explicación; el resto son fallas de lectura.
+    avisar(e instanceof ArchivoInvalido ? e.message : `No se pudo abrir el archivo. ${mensaje(e)}`);
     return false;
   }
 }
@@ -139,4 +149,6 @@ export async function abrirConPregunta(): Promise<boolean> {
   return (await confirmarDescarte()) && abrirProyecto();
 }
 
-const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** Texto del error, sin el prefijo técnico que agrega la app de escritorio. */
+const mensaje = (e: unknown) =>
+  (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');

@@ -8,6 +8,7 @@ import { sheetGeom } from '../model/formats';
 import { instBox, instSize, junctions, routeWire } from '../model/geometry';
 import { FONT, getSymbol } from '../symbols';
 import { tipoConductor } from '../model/conductores';
+import { PlanoTablero, escalaPlano } from '../tablero/PlanoTablero';
 
 const TRAZO = 0.35;
 
@@ -30,7 +31,14 @@ export function SheetContent({ project, sheet, grid }: Props) {
         <rect data-ui="1" x={g.frame.x} y={g.frame.y} width={g.frame.w} height={g.frame.h} fill="url(#grilla)" pointerEvents="none" />
       )}
       <rect x={g.frame.x} y={g.frame.y} width={g.frame.w} height={g.frame.h} fill="none" stroke="#000" strokeWidth={0.5} />
-      <Rotulado info={project.info} frame={g.frame} lamina={indice + 1} total={project.sheets.length} />
+      <Rotulado
+        info={project.info}
+        frame={g.frame}
+        lamina={indice + 1}
+        total={project.sheets.length}
+        escala={escalaDe(project.info, sheet, g.frame, indice === 0)}
+      />
+      {sheet.modo === 'tablero3d' && <PlanoTablero sheet={sheet} frame={g.frame} primera={indice === 0} />}
       {fondo.map((i) => (
         <InstanceView key={i.id} inst={i} />
       ))}
@@ -61,6 +69,16 @@ export function SheetContent({ project, sheet, grid }: Props) {
       ))}
     </g>
   );
+}
+
+/**
+ * Escala que se anota en el rotulado. Un plano de tablero se dibuja a escala:
+ * si el proyecto no indica otra, se anota la del plano.
+ */
+function escalaDe(info: ProjectInfo, sheet: Sheet, frame: { x: number; y: number; w: number; h: number }, primera: boolean): string {
+  const escrita = info.escala.trim();
+  if (sheet.modo !== 'tablero3d' || (escrita && escrita.toUpperCase() !== 'S/E')) return info.escala;
+  return escalaPlano(sheet, frame, primera) ?? info.escala;
 }
 
 function InstanceView({ inst }: { inst: Instance }) {
@@ -158,11 +176,13 @@ function Rotulado({
   frame,
   lamina,
   total,
+  escala,
 }: {
   info: ProjectInfo;
   frame: { x: number; y: number; w: number; h: number };
   lamina: number;
   total: number;
+  escala: string;
 }) {
   const x0 = frame.x + frame.w - ROT_W;
   const y0 = frame.y + frame.h - ROT_H;
@@ -227,7 +247,7 @@ function Rotulado({
       <text x={xm + 2} y={yA + 4.4} {...chico}>LÁMINA</text>
       <text x={xm + 14} y={yA + 4.6} {...dato}>{`${lamina} DE ${total}`}</text>
       <text x={xm + 2} y={yA + fila + 4.4} {...chico}>ESCALA:</text>
-      <text x={xm + 13} y={yA + fila + 4.6} {...dato} fontSize={2.3}>{info.escala}</text>
+      <text x={xm + 13} y={yA + fila + 4.6} {...dato} fontSize={2.3}>{escala}</text>
       <text x={xm + 29} y={yA + fila + 4.4} {...chico}>FECHA:</text>
       <text x={xm + 38.5} y={yA + fila + 4.6} {...dato} fontSize={2.3}>{info.fecha}</text>
       {info.otros ? (

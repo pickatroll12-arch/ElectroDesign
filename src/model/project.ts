@@ -1,6 +1,7 @@
 import { strToU8, strFromU8, zipSync, unzipSync } from 'fflate';
-import type { Modo, Project, ProjectInfo, Sheet } from './types';
+import type { Modo, Pieza, Project, ProjectInfo, Sheet, Tablero } from './types';
 import { esWireTipo } from './conductores';
+import { DATOS_GABINETE, medidasValidas, tableroNuevo } from '../tablero/geometria';
 
 let contador = 0;
 /** Identificador corto y único dentro del proyecto. */
@@ -31,7 +32,7 @@ export const NOMBRE_MODO: Record<Modo, string> = {
 };
 
 export function newSheet(modo: Modo, numero: number): Sheet {
-  return {
+  const hoja: Sheet = {
     id: newId('h'),
     name: `${NOMBRE_MODO[modo]} ${numero}`,
     modo,
@@ -40,6 +41,8 @@ export function newSheet(modo: Modo, numero: number): Sheet {
     instances: [],
     wires: [],
   };
+  if (modo === 'tablero3d') hoja.tablero = tableroNuevo(() => newId('p'));
+  return hoja;
 }
 
 export function newProject(modo: Modo = 'unifilar'): Project {
@@ -60,13 +63,19 @@ function hoy(): string {
 }
 
 // ---------- archivo .edz ----------
-// Un .edz es un zip con "proyecto.json". Más adelante llevará también imágenes
-// y modelos 3D, sin cambiar la extensión.
+// Un .edz es un zip con "proyecto.json". Más adelante llevará también imágenes,
+// sin cambiar la extensión.
 
 const ENTRADA = 'proyecto.json';
 
+/** Última versión del formato de archivo que esta app sabe leer. */
+export const FORMATO_ACTUAL = 2;
+
 export function serializeProject(p: Project): Uint8Array {
-  return zipSync({ [ENTRADA]: strToU8(JSON.stringify(p)) }, { level: 6 });
+  // Un proyecto sin tableros 3D se guarda con el formato 1, que también abren
+  // las versiones anteriores de la app.
+  const formato = p.sheets.some((h) => h.tablero) ? 2 : 1;
+  return zipSync({ [ENTRADA]: strToU8(JSON.stringify({ ...p, formato })) }, { level: 6 });
 }
 
 export class ArchivoInvalido extends Error {}
@@ -89,19 +98,23 @@ export function parseProject(bytes: Uint8Array): Project {
   return normalizar(data);
 }
 
+/** Valida un proyecto que ya viene como objeto, como el del respaldo automático. */
+export const proyectoDesdeDatos = (data: unknown): Project => normalizar(data);
+
 /** Valida y completa un proyecto leído, para que un archivo incompleto no rompa la app. */
 function normalizar(data: unknown): Project {
   const d = data as Partial<Project> | null;
   if (!d || d.app !== 'ElectroDesign' || !Array.isArray(d.sheets)) {
     throw new ArchivoInvalido('El archivo no es un proyecto de ElectroDesign.');
   }
-  if (typeof d.formato === 'number' && d.formato > 1) {
+  if (typeof d.formato === 'number' && d.formato > FORMATO_ACTUAL) {
     throw new ArchivoInvalido('El proyecto fue creado con una versión más nueva de ElectroDesign.');
   }
   const sheets: Sheet[] = d.sheets.map((s, i) => ({
     id: typeof s.id === 'string' ? s.id : newId('h'),
     name: typeof s.name === 'string' ? s.name : `Hoja ${i + 1}`,
     modo: s.modo === 'multifilar' || s.modo === 'tablero3d' ? s.modo : 'unifilar',
+    ...(s.modo === 'tablero3d' ? { tablero: normalizarTablero(s.tablero) } : {}),
     format: s.format ?? 'A3',
     landscape: s.landscape !== false,
     instances: Array.isArray(s.instances)
@@ -132,9 +145,35 @@ function normalizar(data: unknown): Project {
   if (sheets.length === 0) sheets.push(newSheet('unifilar', 1));
   return {
     app: 'ElectroDesign',
-    formato: 1,
+    formato: sheets.some((h) => h.tablero) ? 2 : 1,
     norma: d.norma === 'NFPA' ? 'NFPA' : 'SEC-RIC',
     info: { ...INFO_VACIA, ...(d.info ?? {}) },
     sheets,
+  };
+}
+
+/** Valida el tablero 3D de una hoja. Lo que falte se completa con un gabinete nuevo. */
+function normalizarTablero(data: unknown): Tablero {
+  const t = data as Partial<Tablero> | null | undefined;
+  if (!t || typeof t !== 'object' || !t.gabinete || !Array.isArray(t.piezas)) return tableroNuevo(() => newId('p'));
+  const textos = (o: unknown): Record<string, string> => {
+    const r: Record<string, string> = {};
+    if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (typeof v === 'string') r[k] = v;
+    return r;
+  };
+  const medida = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  const piezas: Pieza[] = t.piezas
+    .filter((p) => p && typeof p.id === 'string' && typeof p.item === 'string')
+    .map((p) => ({
+      id: p.id,
+      item: p.item,
+      x: medida(p.x),
+      y: medida(p.y),
+      rot: p.rot === 90 ? 90 : 0,
+      props: textos(p.props),
+    }));
+  return {
+    gabinete: { ...medidasValidas(t.gabinete), datos: { ...DATOS_GABINETE, ...textos(t.gabinete.datos) } },
+    piezas,
   };
 }

@@ -1,7 +1,13 @@
 // Proceso principal de Electron: crea la ventana y atiende abrir/guardar archivos.
-const { app, BrowserWindow, dialog, ipcMain, shell, Menu } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, session, shell, Menu } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
+
+// El simulador 3D dibuja con WebGL. En equipos sin aceleración gráfica (máquinas
+// virtuales, escritorios remotos, controladores bloqueados) se permite el dibujo
+// por software, más lento pero suficiente. Es seguro aquí porque la app solo
+// carga sus propios archivos.
+app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 
 const FILTROS = [{ name: 'Proyecto ElectroDesign', extensions: ['edz'] }];
 // Solo se sobrescriben sin preguntar los archivos que el usuario eligió en un diálogo.
@@ -31,6 +37,26 @@ function crearVentana() {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
+  // La interfaz frena el cierre cuando hay cambios sin guardar: aquí se pregunta qué hacer.
+  win.webContents.on('will-prevent-unload', (e) => {
+    let cerrar = true;
+    try {
+      cerrar =
+        dialog.showMessageBoxSync(win, {
+          type: 'warning',
+          title: 'ElectroDesign',
+          message: 'Hay cambios sin guardar.',
+          detail: 'Si cierras ahora, ElectroDesign te ofrecerá recuperarlos la próxima vez que lo abras.',
+          buttons: ['Cancelar', 'Cerrar sin guardar'],
+          defaultId: 0,
+          cancelId: 0,
+          noLink: true,
+        }) === 1;
+    } catch {
+      // Si el cuadro no se puede mostrar, la ventana no debe quedar imposible de cerrar.
+    }
+    if (cerrar) e.preventDefault();
+  });
 }
 
 ipcMain.handle('archivo:abrir', async (e) => {
@@ -65,4 +91,14 @@ app.whenReady().then(() => {
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
+});
+
+// El respaldo del trabajo sin guardar vive en el almacenamiento de la interfaz:
+// se asegura en el disco antes de salir.
+app.on('before-quit', () => {
+  try {
+    session.defaultSession.flushStorageData();
+  } catch {
+    /* sin sesión no hay nada que asegurar */
+  }
 });
