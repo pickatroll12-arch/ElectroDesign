@@ -2,10 +2,24 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { getState } from './model/store';
+import { almacenDelNavegador, conectarRecarga, iniciarRespaldo, vaciarRespaldo } from './io/respaldo';
 import './styles.css';
 
 // Para revisar el estado desde la consola del navegador y en las pruebas automáticas.
 (window as unknown as { __ed?: unknown }).__ed = { getState };
+
+// Aviso al cerrar con cambios sin guardar, también desde la pantalla de inicio. El navegador
+// muestra el suyo; en la app de escritorio pregunta el proceso principal.
+window.addEventListener('beforeunload', (e) => {
+  if (getState().dirty) e.preventDefault();
+});
+
+// Respaldo del trabajo sin guardar: se escribe cada pocos segundos y, sin falta,
+// cuando la página se oculta o se cierra, que es cuando un teléfono puede descartarla.
+iniciarRespaldo(almacenDelNavegador());
+document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && vaciarRespaldo());
+window.addEventListener('pagehide', vaciarRespaldo);
+conectarRecarga(window.claude?.hot);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

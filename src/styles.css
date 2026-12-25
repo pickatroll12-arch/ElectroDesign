@@ -89,6 +89,51 @@ button:disabled {
   color: #b9cde0;
 }
 
+.recuperar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 28px;
+  padding: 14px 16px;
+  border: 1px solid var(--acento);
+  border-radius: 12px;
+  background: rgba(244, 183, 64, 0.12);
+}
+
+.recuperar strong,
+.recuperar span {
+  display: block;
+}
+
+.recuperar span {
+  margin-top: 2px;
+  font-size: 13px;
+  color: #cfe0ee;
+  overflow-wrap: anywhere;
+}
+
+.recuperar-botones {
+  display: flex;
+  gap: 10px;
+}
+
+.recuperar button {
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--azul-borde);
+  background: transparent;
+  color: #fff;
+}
+
+.recuperar button.principal {
+  border-color: var(--acento);
+  background: var(--acento);
+  color: var(--azul-noche);
+  font-weight: 600;
+}
+
 .inicio h2 {
   font-size: 13px;
   text-transform: uppercase;

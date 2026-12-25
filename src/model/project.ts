@@ -98,6 +98,9 @@ export function parseProject(bytes: Uint8Array): Project {
   return normalizar(data);
 }
 
+/** Valida un proyecto que ya viene como objeto, como el del respaldo automático. */
+export const proyectoDesdeDatos = (data: unknown): Project => normalizar(data);
+
 /** Valida y completa un proyecto leído, para que un archivo incompleto no rompa la app. */
 function normalizar(data: unknown): Project {
   const d = data as Partial<Project> | null;

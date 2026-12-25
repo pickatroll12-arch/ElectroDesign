@@ -2,25 +2,18 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Modo } from '../model/types';
-import { addSheet, getState, irA, preguntar, redo, removeSheet, setSheet, undo, useStore } from '../model/store';
-import { abrirConPregunta, confirmarDescarte, esEscritorio, guardarProyecto } from '../io/archivos';
+import { addSheet, irA, preguntar, redo, removeSheet, setSheet, undo, useStore } from '../model/store';
+import { abrirConPregunta, esEscritorio, guardarProyecto } from '../io/archivos';
 
 export const esCampo = (t: EventTarget | null) => {
   const el = t as HTMLElement | null;
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
 };
 
-/** Título de la ventana y aviso del navegador al cerrar con cambios sin guardar. */
+/** Título de la ventana, con la marca de cambios sin guardar. */
 export function useVentana() {
   const fileName = useStore((s) => s.fileName);
   const dirty = useStore((s) => s.dirty);
-  useEffect(() => {
-    const antes = (e: BeforeUnloadEvent) => {
-      if (getState().dirty && !window.electro) e.preventDefault();
-    };
-    window.addEventListener('beforeunload', antes);
-    return () => window.removeEventListener('beforeunload', antes);
-  }, []);
   useEffect(() => {
     document.title = `${dirty ? '• ' : ''}${fileName} - ElectroDesign`;
   }, [fileName, dirty]);
@@ -76,7 +69,7 @@ export function BarraArchivo({ exportar }: { exportar: { texto: string; accion: 
   }, [menu]);
   return (
     <>
-      <button className="marca" onClick={() => void confirmarDescarte().then((ok) => ok && irA('inicio'))} title="Volver al inicio">
+      <button className="marca" onClick={() => irA('inicio')} title="Volver al inicio (el proyecto queda abierto)">
         ElectroDesign
       </button>
       <div className="grupo">

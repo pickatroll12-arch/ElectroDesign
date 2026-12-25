@@ -17,6 +17,11 @@ Software libre con licencia GPL-3.0. Funciona sin conexión y no envía datos a 
 Un proyecto puede mezclar hojas de los dos modos: el botón `+` junto a las pestañas de las hojas
 agrega una hoja unifilar o un tablero 3D, y el PDF del proyecto las trae todas.
 
+El trabajo sin guardar se respalda solo, en el almacenamiento del propio navegador, cada pocos
+segundos y cuando la página pasa a segundo plano. Si la página se cierra o el teléfono la descarta,
+la pantalla de inicio ofrece recuperarlo. El respaldo se borra al guardar el proyecto en un archivo.
+La app de escritorio, además, pregunta antes de cerrar la ventana con cambios sin guardar.
+
 ### Unifilar
 
 - Pantalla de inicio con los tres modos.

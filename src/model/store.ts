@@ -139,7 +139,8 @@ export function irA(pantalla: Pantalla) {
   set({ pantalla, tool: 'seleccionar', selection: [] });
 }
 
-export function cargarProyecto(project: Project, fileName: string, filePath: string | null) {
+/** Abre un proyecto. `sinGuardar` lo marca con cambios pendientes: es el caso de un respaldo recuperado. */
+export function cargarProyecto(project: Project, fileName: string, filePath: string | null, sinGuardar = false) {
   transaccion = null;
   set({
     pantalla: 'editor',
@@ -147,7 +148,7 @@ export function cargarProyecto(project: Project, fileName: string, filePath: str
     sheetId: project.sheets[0].id,
     selection: [],
     tool: 'seleccionar',
-    dirty: false,
+    dirty: sinGuardar,
     fileName,
     filePath,
     undo: [],

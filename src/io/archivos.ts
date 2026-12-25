@@ -29,7 +29,7 @@ interface GuardadoVisor {
 
 declare global {
   interface Window {
-    claude?: { use?: (nombre: string) => Promise<unknown> };
+    claude?: { use?: (nombre: string) => Promise<unknown>; hot?: import('./respaldo').Recarga };
   }
 }
 
@@ -68,7 +68,9 @@ async function entregar(nombre: string, datos: Uint8Array | string, mime: string
     await v.save({ filename, data: datos });
     return true;
   } catch (e) {
-    if ((e as { code?: string } | null)?.code === 'declined') return false;
+    const codigo = (e as { code?: string } | null)?.code;
+    if (codigo === 'declined') return false;
+    if (codigo === 'rate_limited') throw new Error('Ya hay un guardado esperando respuesta o se pidieron varios seguidos. Espera un momento y vuelve a intentarlo.');
     throw new Error('El navegador no permitió guardar el archivo desde esta página.');
   }
 }
@@ -101,11 +103,18 @@ export async function guardarProyecto(comoNuevo = false): Promise<boolean> {
   }
 }
 
+/** Teléfonos y tabletas: Android, iPhone y iPad (que se presenta como Mac con pantalla táctil). */
+const esMovil = () =>
+  /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
 function elegirArchivo(): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.edz,.zip';
+    // En el teléfono el selector filtra por tipo de archivo y no conoce la extensión
+    // .edz: podría dejar los proyectos sin poder elegirse. Ahí se muestran todos los
+    // archivos; al abrir se comprueba igual que sea un proyecto.
+    if (!esMovil()) input.accept = '.edz,.zip';
     input.onchange = () => resolve(input.files?.[0] ?? null);
     input.oncancel = () => resolve(null);
     input.click();

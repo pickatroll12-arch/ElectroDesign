@@ -1,5 +1,6 @@
 import { irA, proyectoNuevo, useStore } from './model/store';
-import { abrirConPregunta, confirmarDescarte } from './io/archivos';
+import { abrirConPregunta, confirmarDescarte, esEscritorio } from './io/archivos';
+import { descartarRespaldo, fechaRespaldo, recuperarRespaldo, useRespaldoPendiente } from './io/respaldo';
 // Incrustado en el código para que también salga en la versión de un solo archivo.
 import icono from '../public/icon.svg?inline';
 import { VERSION } from './version';
@@ -49,6 +50,7 @@ const MODOS = [
 export function Inicio() {
   const tieneProyecto = useStore((s) => s.dirty || s.undo.length > 0 || s.filePath !== null);
   const fileName = useStore((s) => s.fileName);
+  const respaldo = useRespaldoPendiente();
   return (
     <div className="inicio">
       <div className="inicio-caja">
@@ -59,6 +61,24 @@ export function Inicio() {
             <p>Diseño eléctrico según SEC / RIC</p>
           </div>
         </header>
+
+        {respaldo && (
+          <div className="recuperar" role="status">
+            <div>
+              <strong>Quedó un trabajo sin guardar</strong>
+              <span>
+                {respaldo.nombre}
+                {respaldo.cuando ? `, del ${fechaRespaldo(respaldo.cuando)}` : ''}. Está respaldado solo en este {esEscritorio() ? 'equipo' : 'navegador'}.
+              </span>
+            </div>
+            <div className="recuperar-botones">
+              <button className="principal" onClick={() => void confirmarDescarte().then((ok) => ok && recuperarRespaldo())}>
+                Recuperar
+              </button>
+              <button onClick={descartarRespaldo}>Descartar</button>
+            </div>
+          </div>
+        )}
 
         <h2>Nuevo proyecto</h2>
         <div className="modos">
