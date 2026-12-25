@@ -1,7 +1,7 @@
 // Abrir y guardar archivos. En la app de escritorio usa los diálogos del sistema;
 // en la WebApp y en Android usa descarga y selector de archivos del navegador.
 
-import { parseProject, serializeProject } from '../model/project';
+import { ArchivoInvalido, parseProject, serializeProject } from '../model/project';
 import { avisar, cargarProyecto, getState, marcarGuardado, preguntar } from '../model/store';
 
 interface Puente {
@@ -125,7 +125,8 @@ export async function abrirProyecto(): Promise<boolean> {
     cargarProyecto(parseProject(new Uint8Array(await f.arrayBuffer())), f.name, null);
     return true;
   } catch (e) {
-    avisar(mensaje(e));
+    // Los archivos que no son un proyecto ya traen su explicación; el resto son fallas de lectura.
+    avisar(e instanceof ArchivoInvalido ? e.message : `No se pudo abrir el archivo. ${mensaje(e)}`);
     return false;
   }
 }
@@ -139,4 +140,6 @@ export async function abrirConPregunta(): Promise<boolean> {
   return (await confirmarDescarte()) && abrirProyecto();
 }
 
-const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** Texto del error, sin el prefijo técnico que agrega la app de escritorio. */
+const mensaje = (e: unknown) =>
+  (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');

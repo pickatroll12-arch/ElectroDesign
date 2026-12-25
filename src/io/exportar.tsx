@@ -2,10 +2,11 @@
 
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import type { Project, Sheet } from '../model/types';
+import type { Project, Sheet, Tablero } from '../model/types';
 import { sheetGeom } from '../model/formats';
 import { SheetContent } from '../editor/SheetContent';
 import { guardarExportacion } from './archivos';
+import { materialesCSV } from '../tablero/materiales';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -67,4 +68,18 @@ export function exportarPDF(project: Project, sheets: Sheet[], base: string) {
     const datos = new Uint8Array(pdf.output('arraybuffer'));
     return guardarExportacion(`${limpio(base)}.pdf`, datos, 'application/pdf', 'pdf', 'Documento PDF');
   });
+}
+
+/** Lista de materiales de un tablero, como planilla CSV. */
+export function exportarCSV(tablero: Tablero, base: string, hoja: string) {
+  const datos = new TextEncoder().encode(materialesCSV(tablero));
+  return guardarExportacion(`${limpio(base)} - ${limpio(hoja)} - materiales.csv`, datos, 'text/csv', 'csv', 'Planilla CSV');
+}
+
+/** Imagen PNG de la vista 3D, recibida como URL de datos. */
+export function exportarPNG(urlDatos: string, base: string, hoja: string) {
+  const binario = atob(urlDatos.slice(urlDatos.indexOf(',') + 1));
+  const datos = new Uint8Array(binario.length);
+  for (let i = 0; i < binario.length; i++) datos[i] = binario.charCodeAt(i);
+  return guardarExportacion(`${limpio(base)} - ${limpio(hoja)}.png`, datos, 'image/png', 'png', 'Imagen PNG');
 }

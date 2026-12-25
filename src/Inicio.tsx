@@ -35,9 +35,8 @@ const MODOS = [
   {
     id: 'tablero3d' as const,
     titulo: 'Simulador 3D',
-    texto: 'Armado del interior del tablero: placa, rieles, canaletas, barras y equipos, con avisos del RIC N°02.',
-    disponible: false,
-    version: '0.6',
+    texto: 'Armado del interior del tablero en 3D: placa, rieles, canaletas, barras y equipos, con avisos del RIC N°02 y lista de materiales.',
+    disponible: true,
     dibujo: (
       <g>
         <path d="M8 12l12-6 12 6v22l-12 6-12-6zM8 12l12 6 12-6M20 18v22" />

@@ -204,7 +204,8 @@ export function select(ids: string[]) {
 // ---------- hojas ----------
 
 export function setSheet(id: string) {
-  set({ sheetId: id, selection: [] });
+  // Cada modo tiene sus propias herramientas: al cambiar de hoja se vuelve a seleccionar.
+  set({ sheetId: id, selection: [], tool: 'seleccionar' });
 }
 
 export function addSheet(modo: Modo) {
@@ -213,7 +214,7 @@ export function addSheet(modo: Modo) {
   edit((p) => {
     p.sheets.push(hoja);
   });
-  set({ sheetId: hoja.id, selection: [] });
+  set({ sheetId: hoja.id, selection: [], tool: 'seleccionar' });
 }
 
 export function removeSheet(id: string) {
@@ -223,7 +224,7 @@ export function removeSheet(id: string) {
     p.sheets = p.sheets.filter((h) => h.id !== id);
   });
   const resto = state.project.sheets;
-  set({ sheetId: resto[Math.max(0, idx - 1)].id, selection: [] });
+  set({ sheetId: resto[Math.max(0, idx - 1)].id, selection: [], tool: 'seleccionar' });
 }
 
 // ---------- símbolos y conductores ----------

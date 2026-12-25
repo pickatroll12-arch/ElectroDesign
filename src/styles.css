@@ -218,7 +218,8 @@ button:disabled {
   background: rgba(255, 255, 255, 0.1);
 }
 
-.barra button.activo {
+.barra button.activo,
+.barra button.activo:not(:disabled):hover {
   background: var(--acento);
   color: #1c2733;
   font-weight: 600;
@@ -288,6 +289,9 @@ button:disabled {
   display: flex;
   min-height: 0;
   position: relative;
+  /* Los paneles que se guardan fuera de la pantalla no deben dejar que la página se desplace. */
+  overflow: hidden;
+  overflow: clip;
 }
 
 .lateral {
@@ -618,6 +622,239 @@ button:disabled {
   outline-offset: 2px;
 }
 
+/* ---------- simulador 3D ---------- */
+
+.area-tablero {
+  background: linear-gradient(#70849a, #4b5d70);
+  overflow: hidden;
+}
+
+.vista3d {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.vista3d.colocando,
+.vista2d.colocando {
+  cursor: crosshair;
+}
+
+.lienzo3d {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+.cargando {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: #fff;
+}
+
+.barra-colocar {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 10px 8px 14px;
+  border-radius: 10px;
+  background: rgba(18, 40, 63, 0.94);
+  color: #fff;
+  font-size: 13px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.barra-colocar button {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: transparent;
+  color: #fff;
+  border-radius: 7px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+
+.barra-colocar button.principal {
+  border-color: var(--acento);
+  background: var(--acento);
+  color: #1c2733;
+  font-weight: 600;
+}
+
+/* Acciones sobre la selección: solo en pantallas angostas, donde la barra superior no alcanza. */
+.barra-colocar.seleccion {
+  display: none;
+}
+
+.panel-tablero {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.pestanas {
+  display: flex;
+  flex: none;
+  background: var(--fondo);
+  border-bottom: 1px solid var(--borde);
+}
+
+.pestanas button {
+  flex: 1;
+  padding: 9px 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.pestanas button.activo {
+  border-bottom-color: var(--acento);
+  background: #fff;
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.pestanas b {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 5px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #b3261e;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.panel-tablero .propiedades {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+.fila-campos {
+  display: flex;
+  gap: 6px;
+}
+
+.fila-campos .campo {
+  flex: 1;
+  min-width: 0;
+}
+
+.nota.primera,
+.acciones.primera {
+  margin-top: 12px;
+}
+
+.acciones.apiladas {
+  flex-direction: column;
+  margin-top: 4px;
+}
+
+.acciones.apiladas:empty {
+  display: none;
+}
+
+.acciones .destacado {
+  border-color: #e09a00;
+  background: #fff6df;
+  font-weight: 600;
+}
+
+.avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.avisos button {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-left: 3px solid #e09a00;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.avisos button:disabled {
+  opacity: 1;
+}
+
+.avisos button:not(:disabled):hover {
+  border-color: var(--azul);
+  border-left-color: #e09a00;
+}
+
+.avisos em {
+  display: block;
+  margin-top: 3px;
+  color: var(--suave);
+  font-size: 11.5px;
+  font-style: normal;
+}
+
+.materiales {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.materiales th {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--borde);
+  color: var(--suave);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.materiales td {
+  padding: 6px;
+  border-bottom: 1px solid var(--borde);
+  line-height: 1.35;
+  vertical-align: top;
+}
+
+.materiales td:first-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.materiales em {
+  display: block;
+  color: var(--suave);
+  font-size: 11.5px;
+  font-style: normal;
+}
+
 /* ---------- pantallas angostas (teléfono y tablet vertical) ---------- */
 
 @media (max-width: 860px) {
@@ -647,6 +884,33 @@ button:disabled {
 
   .movil-paneles {
     display: flex;
+  }
+
+  .barra-colocar.seleccion {
+    display: flex;
+  }
+
+  /* El menú ocupa el ancho de la pantalla en vez de salirse por la derecha. */
+  .menu {
+    left: 8px;
+    right: 8px;
+    min-width: 0;
+  }
+
+  /* La barra superior se desplaza hacia los lados: el borde derecho se difumina para insinuarlo. */
+  .barra {
+    padding-right: 34px;
+  }
+
+  .editor::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 34px;
+    height: 43px;
+    background: linear-gradient(to right, rgba(18, 40, 63, 0), var(--azul-noche) 75%);
+    pointer-events: none;
   }
 
   .estado {

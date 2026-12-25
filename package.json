@@ -1,6 +1,6 @@
 {
   "name": "electrodesign",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Plataforma de diseño eléctrico: diagramas unilineales, multifilares y armado de tableros según SEC/RIC",
   "license": "GPL-3.0-only",
   "author": "ElectroDesign",
@@ -55,6 +55,7 @@
   "devDependencies": {
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.180.0",
     "@vitejs/plugin-react": "^6.3.0",
     "electron": "^45.3.3",
     "electron-builder": "^26.18.0",
@@ -63,6 +64,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "svg2pdf.js": "^2.9.0",
+    "three": "^0.180.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vite-plugin-singlefile": "^2.3.4",

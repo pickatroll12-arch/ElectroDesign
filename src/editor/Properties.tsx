@@ -16,7 +16,7 @@ import { getSymbol, type PropDef } from '../symbols';
 import { TIPOS_CONDUCTOR, tipoConductor, type WireTipo } from '../model/conductores';
 
 /** Campo de texto que agrupa todo lo escrito en un solo paso de deshacer. */
-function Campo({
+export function Campo({
   label,
   value,
   onChange,
@@ -92,7 +92,7 @@ const INFO: { key: keyof ProjectInfo; label: string }[] = [
   { key: 'telefono', label: 'Teléfono' },
 ];
 
-function PanelHoja({ sheet }: { sheet: Sheet }) {
+export function PanelHoja({ sheet }: { sheet: Sheet }) {
   const info = useStore((s) => s.project.info);
   return (
     <>

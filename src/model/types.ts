@@ -37,6 +37,39 @@ export interface Wire {
 export type FormatId = '4A0' | '2A0' | 'A0' | 'A1' | 'A2' | 'A3' | 'A4';
 export type Modo = 'unifilar' | 'multifilar' | 'tablero3d';
 
+/** Cara del gabinete donde se monta una pieza: placa de montaje, puerta o pared inferior. */
+export type Cara = 'placa' | 'puerta' | 'base';
+
+/**
+ * Un equipo o elemento de montaje del tablero 3D. (x, y) es su esquina inferior
+ * izquierda sobre la cara donde va montado, en milímetros reales, con y hacia arriba
+ * (en la pared inferior, y es la distancia desde el fondo del gabinete).
+ */
+export interface Pieza {
+  id: string;
+  /** Identificador en el catálogo de equipos. */
+  item: string;
+  x: number;
+  y: number;
+  rot: 0 | 90;
+  props: Record<string, string>;
+}
+
+export interface Gabinete {
+  /** Medidas interiores en milímetros. */
+  ancho: number;
+  alto: number;
+  fondo: number;
+  /** Datos de la placa de características y de la instalación. */
+  datos: Record<string, string>;
+}
+
+/** Contenido de una hoja del modo simulador 3D. */
+export interface Tablero {
+  gabinete: Gabinete;
+  piezas: Pieza[];
+}
+
 export interface Sheet {
   id: string;
   name: string;
@@ -45,6 +78,8 @@ export interface Sheet {
   landscape: boolean;
   instances: Instance[];
   wires: Wire[];
+  /** Solo en las hojas del modo simulador 3D. */
+  tablero?: Tablero;
 }
 
 /** Datos del rotulado, figura 18.2.2 del RIC N°18. */
@@ -67,8 +102,8 @@ export type Norma = 'SEC-RIC' | 'NFPA';
 
 export interface Project {
   app: 'ElectroDesign';
-  /** Versión del formato de archivo. */
-  formato: 1;
+  /** Versión del formato de archivo: 2 cuando el proyecto lleva un tablero 3D. */
+  formato: 1 | 2;
   norma: Norma;
   info: ProjectInfo;
   sheets: Sheet[];

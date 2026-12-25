@@ -3,6 +3,12 @@ const { app, BrowserWindow, dialog, ipcMain, shell, Menu } = require('electron')
 const path = require('node:path');
 const fs = require('node:fs/promises');
 
+// El simulador 3D dibuja con WebGL. En equipos sin aceleración gráfica (máquinas
+// virtuales, escritorios remotos, controladores bloqueados) se permite el dibujo
+// por software, más lento pero suficiente. Es seguro aquí porque la app solo
+// carga sus propios archivos.
+app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+
 const FILTROS = [{ name: 'Proyecto ElectroDesign', extensions: ['edz'] }];
 // Solo se sobrescriben sin preguntar los archivos que el usuario eligió en un diálogo.
 const rutasPermitidas = new Set();

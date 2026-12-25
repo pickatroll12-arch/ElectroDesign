@@ -1,38 +1,27 @@
 import { useEffect, useState } from 'react';
 import type { Pt } from '../model/types';
 import {
-  addSheet,
   currentSheet,
   deleteSelection,
   duplicateSelection,
   getState,
-  irA,
   moveSelectionFrom,
-  redo,
-  removeSheet,
   rotateSelection,
   select,
-  setSheet,
   setTool,
   setWireTipo,
-  undo,
   useStore,
   avisar,
-  preguntar,
 } from '../model/store';
 import { GRID } from '../model/geometry';
-import { abrirConPregunta, confirmarDescarte, guardarProyecto } from '../io/archivos';
 import { exportarPDF, exportarSVG } from '../io/exportar';
 import { Canvas } from './Canvas';
 import { Palette } from './Palette';
 import { Properties } from './Properties';
 import { TIPOS_CONDUCTOR, type WireTipo } from '../model/conductores';
 import { getSymbol } from '../symbols';
-
-const esCampo = (t: EventTarget | null) => {
-  const el = t as HTMLElement | null;
-  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
-};
+import { BarraArchivo, BotonesPaneles, Hojas, NombreArchivo, atajoComun, useVentana } from './comunes';
+import { EditorTablero } from '../tablero/EditorTablero';
 
 /** Las cajas y contornos se dibujan arrastrando, no con un clic. */
 const dibujaArrastrando = (tool: string) => {
@@ -50,43 +39,26 @@ async function exportar(tipo: 'pdf' | 'pdf-hoja' | 'svg') {
   }
 }
 
+/** Cada hoja se edita con la pantalla de su modo. */
 export function Editor() {
+  const modo = useStore((s) => currentSheet(s).modo);
+  return modo === 'tablero3d' ? <EditorTablero /> : <EditorPlano />;
+}
+
+function EditorPlano() {
   const tool = useStore((s) => s.tool);
   const wireTipo = useStore((s) => s.wireTipo);
-  const sheets = useStore((s) => s.project.sheets);
-  const sheetId = useStore((s) => s.sheetId);
-  const fileName = useStore((s) => s.fileName);
-  const dirty = useStore((s) => s.dirty);
-  const puedeDeshacer = useStore((s) => s.undo.length > 0);
-  const puedeRehacer = useStore((s) => s.redo.length > 0);
   const haySeleccion = useStore((s) => s.selection.length > 0);
   const [cursor, setCursor] = useState<{ p: Pt | null; k: number }>({ p: null, k: 1 });
   const [panel, setPanel] = useState<'paleta' | 'props' | null>(null);
-  const [menuExportar, setMenuExportar] = useState(false);
+  useVentana();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (atajoComun(e)) return;
       const ctrl = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
-      if (ctrl && k === 's') {
-        e.preventDefault();
-        void guardarProyecto(e.shiftKey);
-        return;
-      }
-      if (ctrl && k === 'o') {
-        e.preventDefault();
-        void abrirConPregunta();
-        return;
-      }
-      if (esCampo(e.target)) return;
-      if (ctrl && k === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) redo();
-        else undo();
-      } else if (ctrl && k === 'y') {
-        e.preventDefault();
-        redo();
-      } else if (ctrl && k === 'd') {
+      if (ctrl && k === 'd') {
         e.preventDefault();
         duplicateSelection();
       } else if (ctrl && k === 'a') {
@@ -121,19 +93,6 @@ export function Editor() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Aviso del navegador si se cierra la pestaña con cambios sin guardar.
-  useEffect(() => {
-    const antes = (e: BeforeUnloadEvent) => {
-      if (getState().dirty && !window.electro) e.preventDefault();
-    };
-    window.addEventListener('beforeunload', antes);
-    return () => window.removeEventListener('beforeunload', antes);
-  }, []);
-
-  useEffect(() => {
-    document.title = `${dirty ? '• ' : ''}${fileName} - ElectroDesign`;
-  }, [fileName, dirty]);
-
   const herramienta = (id: 'seleccionar' | 'mover' | 'conductor', texto: string, atajo: string) => (
     <button className={tool === id ? 'activo' : ''} onClick={() => setTool(id)} title={`${texto} (${atajo})`}>
       {texto}
@@ -143,37 +102,13 @@ export function Editor() {
   return (
     <div className="editor">
       <header className="barra">
-        <button className="marca" onClick={() => void confirmarDescarte().then((ok) => ok && irA('inicio'))} title="Volver al inicio">
-          ElectroDesign
-        </button>
-        <div className="grupo">
-          <button onClick={() => void abrirConPregunta()} title="Abrir (Ctrl+O)">
-            Abrir
-          </button>
-          <button onClick={() => void guardarProyecto()} title="Guardar (Ctrl+S)">
-            Guardar
-          </button>
-          <div className="desplegable">
-            <button onClick={() => setMenuExportar((v) => !v)} aria-expanded={menuExportar}>
-              Exportar
-            </button>
-            {menuExportar && (
-              <div className="menu" onClick={() => setMenuExportar(false)}>
-                <button onClick={() => void exportar('pdf')}>PDF de todo el proyecto</button>
-                <button onClick={() => void exportar('pdf-hoja')}>PDF de esta hoja</button>
-                <button onClick={() => void exportar('svg')}>SVG de esta hoja</button>
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="grupo">
-          <button onClick={undo} disabled={!puedeDeshacer} title="Deshacer (Ctrl+Z)">
-            Deshacer
-          </button>
-          <button onClick={redo} disabled={!puedeRehacer} title="Rehacer (Ctrl+Y)">
-            Rehacer
-          </button>
-        </div>
+        <BarraArchivo
+          exportar={[
+            { texto: 'PDF de todo el proyecto', accion: () => void exportar('pdf') },
+            { texto: 'PDF de esta hoja', accion: () => void exportar('pdf-hoja') },
+            { texto: 'SVG de esta hoja', accion: () => void exportar('svg') },
+          ]}
+        />
         <div className="grupo">
           {herramienta('seleccionar', 'Seleccionar', 'V')}
           {herramienta('mover', 'Mover vista', 'H')}
@@ -210,10 +145,7 @@ export function Editor() {
             Ajustar
           </button>
         </div>
-        <span className="archivo" title={fileName}>
-          {dirty ? '• ' : ''}
-          {fileName}
-        </span>
+        <NombreArchivo />
       </header>
 
       <div className="cuerpo">
@@ -236,37 +168,8 @@ export function Editor() {
       </div>
 
       <footer className="pie">
-        <div className="movil-paneles">
-          <button className={panel === 'paleta' ? 'activo' : ''} onClick={() => setPanel(panel === 'paleta' ? null : 'paleta')}>
-            Símbolos
-          </button>
-          <button className={panel === 'props' ? 'activo' : ''} onClick={() => setPanel(panel === 'props' ? null : 'props')}>
-            Propiedades
-          </button>
-        </div>
-        <div className="hojas">
-          {sheets.map((h, i) => (
-            <button key={h.id} className={h.id === sheetId ? 'activo' : ''} onClick={() => setSheet(h.id)} title={`Lámina ${i + 1} de ${sheets.length}`}>
-              {h.name}
-              {h.id === sheetId && sheets.length > 1 && (
-                <span
-                  className="cerrar"
-                  role="button"
-                  aria-label={`Eliminar ${h.name}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void preguntar(`¿Eliminar la hoja "${h.name}"?`, 'Eliminar').then((ok) => ok && removeSheet(h.id));
-                  }}
-                >
-                  ×
-                </span>
-              )}
-            </button>
-          ))}
-          <button className="mas" onClick={() => addSheet('unifilar')} title="Agregar hoja">
-            +
-          </button>
-        </div>
+        <BotonesPaneles panel={panel} setPanel={setPanel} izquierda="Símbolos" />
+        <Hojas />
         <span className="estado">
           {cursor.p ? `X ${cursor.p.x.toFixed(0)}  Y ${cursor.p.y.toFixed(0)} mm` : ''}
           {'   '}Grilla {GRID} mm{'   '}SEC / RIC
